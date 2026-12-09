@@ -40,3 +40,34 @@ int      rb_get(ring_t *r, uint8_t *out)
     r->rd+=1;
     return 0;
 }
+uint32_t rb_write(ring_t *r, const uint8_t *data, uint32_t len)
+{
+    uint32_t n = rb_free(r);
+
+    if (len > n) {
+        len = n;                     /* 写不下就截断 */
+    }
+
+    for (uint32_t i = 0; i < len; i++) {
+        r->buf[r->wr & r->mask] = data[i];
+        r->wr = r->wr + 1;
+    }
+
+    return len;
+}
+
+uint32_t rb_read(ring_t *r, uint8_t *out, uint32_t len)
+{
+    uint32_t n = rb_used(r);
+
+    if (len > n) {
+        len = n;                     /* 不够读就截断 */
+    }
+
+    for (uint32_t i = 0; i < len; i++) {
+        out[i] = r->buf[r->rd & r->mask];
+        r->rd = r->rd + 1;
+    }
+
+    return len;
+}
